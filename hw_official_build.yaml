@@ -87,6 +87,10 @@ binary_sensor:
     has_target:
       name: "Presence Detected"
       id: room_presence
+      on_state:
+        - lambda: weather_station::check_ice_alert(
+            id(ha_outside_temp).state, id(ice_alert_led),
+            id(ice_alert_presence_only) && !x);
 
 # --- DISPLAY & TOUCH ---
 display:

@@ -137,7 +137,7 @@ globals:
     type: int
     restore_value: yes
     initial_value: '2'
-  - id: ice_alert_sleep_disabled
+  - id: ice_alert_presence_only
     type: bool
     restore_value: yes
     initial_value: 'false'
@@ -239,7 +239,8 @@ sensor:
     entity_id: ${ha_outside_temp_entity}
     on_value:
       # Example logic: Trigger our custom C++ function to evaluate if it's freezing
-      - lambda: weather_station::check_ice_alert(x, id(ice_alert_led), id(ice_alert_sleep_disabled));
+      - lambda: weather_station::check_ice_alert(x, id(ice_alert_led),
+          id(ice_alert_presence_only) && !id(room_presence).state);
       
   - platform: homeassistant
     id: ha_outside_humidity

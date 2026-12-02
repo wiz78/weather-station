@@ -762,18 +762,19 @@ lvgl:
                   value: !lambda return static_cast<float>(x) / 100.0f;
 
         - checkbox:
-            id: ice_alert_sleep_checkbox
+            id: ice_alert_presence_checkbox
             x: 10
             y: 180
-            text: "Disable ice alert at night"
+            text: "Ice alert if present"
             pad_column: 10
             text_color: 0xFFFFFF
             on_value:
               - globals.set:
-                  id: ice_alert_sleep_disabled
+                  id: ice_alert_presence_only
                   value: !lambda return x;
               - lambda: weather_station::check_ice_alert(
-                  id(ha_outside_temp).state, id(ice_alert_led), x);
+                  id(ha_outside_temp).state, id(ice_alert_led),
+                  x && !id(room_presence).state);
 
         - button:
             id: sht_heater_button
@@ -894,6 +895,6 @@ lvgl:
           id: max_screen_brightness_slider
           value: !lambda return static_cast<int>(id(user_max_brightness) * 100.0f);
       - lvgl.checkbox.update:
-          id: ice_alert_sleep_checkbox
+          id: ice_alert_presence_checkbox
           state:
-            checked: !lambda return id(ice_alert_sleep_disabled);
+            checked: !lambda return id(ice_alert_presence_only);
