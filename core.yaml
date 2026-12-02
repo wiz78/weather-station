@@ -22,6 +22,8 @@ esphome:
     - src/weather_data.cpp
     - src/display_control.h
     - src/display_control.cpp
+    - src/brightness_dimming_delay.h
+    - src/brightness_dimming_delay.cpp
     - src/air_quality.h
     - src/air_quality.cpp
     - src/sht4x_maintenance.h
