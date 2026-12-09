@@ -128,7 +128,7 @@ output:
   - platform: ledc
     pin: ${disp_bl}
     id: display_backlight
-    frequency: 4882Hz
+    frequency: 19531Hz
   # Shared alias for sending ST7796 DCS commands over the display's SPI bus.
   - platform: gpio
     pin:
