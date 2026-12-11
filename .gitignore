@@ -13,5 +13,6 @@ scratch/
 
 # Local config
 my_weather_station.yaml
+secrets.yaml
 
 .idea/

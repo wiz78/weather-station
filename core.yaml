@@ -3,6 +3,13 @@
 # It uses Home Assistant sensors (imported via substitutions) and local sensors.
 
 substitutions:
+  # [exclusive upper lux threshold, brightness percent before slider scaling]
+  # An expression default lets a user's list replace it instead of concatenating.
+  display_brightness_levels: '${ [[3, 30], [10, 40], [30, 50], [45, 60], [60, 70], [90, 80], [120, 90]] }'
+  display_brightness_fallback: 100
+  # Inclusive ranges of brightness percent, after scaling and clamping.
+  display_brightness_excluded_ranges: '${ [] }'
+
   # SGP41 warning thresholds (VOC / NOx index)
   voc_alert_index: "250"
   voc_clear_index: "150"
@@ -22,6 +29,8 @@ esphome:
     - src/weather_data.cpp
     - src/display_control.h
     - src/display_control.cpp
+    - src/brightness_curve.h
+    - src/brightness_curve.cpp
     - src/brightness_dimming_delay.h
     - src/brightness_dimming_delay.cpp
     - src/air_quality.h
@@ -199,7 +208,11 @@ script:
           id: display_transitioning
           value: 'true'
       - lvgl.pause:
-      - light.turn_off: display_light
+      - light.turn_off:
+          id: display_light
+          transition_length: !lambda |-
+            return ${len(display_brightness_excluded_ranges)} > 0
+                ? 0U : id(display_light).get_default_transition_length();
       - lambda: weather_station::send_st7796_command(id(my_display), id(display_dc_pin), 0x10);
       - delay: 5ms
       - globals.set:
@@ -232,7 +245,10 @@ script:
           id(room_presence).state, id(light_level).state, id(user_max_brightness),
           id(user_screen_timeout_steps), id(display_last_activity_ms),
           id(display_is_asleep), id(display_transitioning), id(display_light),
-          id(display_sleep), id(display_wake));
+          id(display_sleep), id(display_wake),
+          {${display_brightness_levels | tojson | replace('[', '{') | replace(']', '}')},
+           ${display_brightness_fallback},
+           ${display_brightness_excluded_ranges | tojson | replace('[', '{') | replace(']', '}')}});
 
 # Pulling external data from Home Assistant
 sensor:
@@ -331,7 +347,10 @@ interval:
           id(room_presence).state, id(light_level).state, id(user_max_brightness),
           id(user_screen_timeout_steps), id(display_last_activity_ms),
           id(display_is_asleep), id(display_transitioning), id(display_light),
-          id(display_sleep), id(display_wake));
+          id(display_sleep), id(display_wake),
+          {${display_brightness_levels | tojson | replace('[', '{') | replace(']', '}')},
+           ${display_brightness_fallback},
+           ${display_brightness_excluded_ranges | tojson | replace('[', '{') | replace(']', '}')}});
       - lvgl.label.update:
           id: outside_temp_value
           text:

@@ -6,6 +6,17 @@ substitutions:
   name: "weather-station"
   friendly_name: "Weather Station"
 
+  # Optional: replace the complete automatic brightness table.
+  # Each pair is [exclusive upper lux threshold, brightness percent before scaling].
+  # display_brightness_levels:
+  #   - [3, 30]
+  #   - [30, 50]
+  #   - [60, 70]
+  # display_brightness_fallback: 100
+  # Optional inclusive brightness exclusions, after slider scaling and clamping.
+  # display_brightness_excluded_ranges:
+  #   - [73, 97]
+
   # Hardware Pins (Override default pins if necessary)
   i2c_sda: "4"
   i2c_scl: "5"

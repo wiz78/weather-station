@@ -55,3 +55,61 @@ Run the host tests (C++20 compiler required) with:
 ```sh
 sh tests/run_weather_backup_tests.sh
 ```
+
+## Automatic display brightness
+
+Override these substitutions in your device YAML to replace the entire curve,
+adding or removing levels as needed. The defaults preserve the original behavior:
+
+```yaml
+substitutions:
+  display_brightness_levels:
+    - [3, 30]
+    - [10, 40]
+    - [30, 50]
+    - [45, 60]
+    - [60, 70]
+    - [90, 80]
+    - [120, 90]
+  display_brightness_fallback: 100
+  display_brightness_excluded_ranges: []
+```
+
+Each level is `[upper_lux_threshold, brightness_percent]`. Thresholds must be
+nonnegative and strictly increasing. The first threshold **greater than** the
+measured illuminance wins; at or above the last threshold, the fallback applies.
+An empty levels list always uses the fallback. Brightness values and the fallback
+are percentages from 0 to 100 **before** the screen slider multiplier; the result
+is then clamped to the existing 25–100% range. The existing dimming delay and
+change threshold still apply.
+
+Optional excluded ranges apply to that final percentage, before ESPHome's gamma
+correction. For example:
+
+```yaml
+substitutions:
+  display_brightness_levels:
+    - [3, 30]
+    - [30, 50]
+    - [60, 70]
+  display_brightness_fallback: 100
+  display_brightness_excluded_ranges:
+    - [73, 97]
+```
+
+Range endpoints are inclusive. A request inside an excluded range snaps to the
+nearest allowed value one percentage point outside a range, capped to 25–100%.
+For `[73, 97]`, these values are 72% and 98%; ties select the lower brightness.
+Candidates are checked against all exclusions, including overlapping ranges.
+An already excluded brightness bypasses the dimming filter to move to a safe
+target. When exclusions are configured, changes are immediate rather than
+fading through excluded levels. With the default empty list, normal transitions
+are preserved. Invalid settings or exclusions leaving no usable candidate log a
+warning and leave the backlight unchanged.
+
+Run the brightness host tests with:
+
+```sh
+sh tests/run_brightness_curve_tests.sh
+sh tests/run_brightness_dimming_tests.sh
+```

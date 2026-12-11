@@ -20,7 +20,8 @@ void update_display_control(
     int timeout_steps, uint32_t &last_activity_ms, bool &is_asleep,
     bool transitioning, esphome::light::LightState *backlight,
     esphome::script::SingleScript<> *sleep_script,
-    esphome::script::SingleScript<> *wake_script) {
+    esphome::script::SingleScript<> *wake_script,
+    const BrightnessCurve &brightness_curve) {
   static BrightnessDimmingDelay dimming_delay;
   const uint32_t now = esphome::millis();
   if (presence) last_activity_ms = now;
@@ -40,33 +41,23 @@ void update_display_control(
       return;
     }
 
-    float brightness;
-    static constexpr float minBrightness = 0.25f;
-    if (illuminance < 3.0f) {
-      brightness = maximum_brightness * 0.3f;
-    } else if (illuminance < 10.0f) {
-      brightness = maximum_brightness * 0.4f;
-    } else if (illuminance < 30.0f) {
-      brightness = maximum_brightness * 0.5f;
-    } else if (illuminance < 45.0f) {
-      brightness = maximum_brightness * 0.6f;
-    } else if (illuminance < 60.0f) {
-      brightness = maximum_brightness * 0.7f;
-    } else if (illuminance < 90.0f) {
-      brightness = maximum_brightness * 0.8f;
-    } else if (illuminance < 120.0f) {
-      brightness = maximum_brightness * 0.9f;
-    } else {
-      brightness = maximum_brightness;
+    const float brightness = calculate_display_brightness(
+        illuminance, maximum_brightness, brightness_curve);
+    if (!std::isfinite(brightness)) {
+      ESP_LOGW("display_control", "Invalid brightness curve or no allowed brightness level");
+      return;
     }
-    brightness = std::min(std::max(brightness, minBrightness), 1.0f);
     const bool backlight_is_off = !backlight->current_values.is_on();
     const float current_brightness = backlight->current_values.get_brightness();
-    if (backlight_is_off) dimming_delay.reset();
-    if (backlight_is_off ||
+    const bool current_excluded = is_display_brightness_excluded(
+        current_brightness * 100.0f, brightness_curve);
+    if (backlight_is_off || current_excluded) dimming_delay.reset();
+    if (backlight_is_off || current_excluded ||
         dimming_delay.allow_update(now, current_brightness, brightness)) {
       auto call = backlight->turn_on();
       call.set_brightness(brightness);
+      // Do not fade through excluded levels on the way to a safe target.
+      if (brightness_curve.excluded_ranges.size() != 0) call.set_transition_length(0);
       call.perform();
     }
   } else {

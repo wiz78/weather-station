@@ -1,6 +1,7 @@
 #pragma once
 
 #include "esphome.h"
+#include "brightness_curve.h"
 
 namespace weather_station {
 
@@ -20,6 +21,7 @@ void update_display_control(
     int timeout_steps, uint32_t &last_activity_ms, bool &is_asleep,
     bool transitioning, esphome::light::LightState *backlight,
     esphome::script::SingleScript<> *sleep_script,
-    esphome::script::SingleScript<> *wake_script);
+    esphome::script::SingleScript<> *wake_script,
+    const BrightnessCurve &brightness_curve);
 
 }  // namespace weather_station
